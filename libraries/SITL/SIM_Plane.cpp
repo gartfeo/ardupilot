@@ -152,7 +152,8 @@ Vector3f Plane::getTorque(float inputAileron, float inputElevator, float inputRu
     float alpha = angle_of_attack;
 
 	//calculate aerodynamic torque
-    float effective_airspeed = airspeed;
+    // Local density already accounts for altitude. The sensor airspeed is EAS.
+    float effective_airspeed = velocity_air_ef.length();
 
     if (tailsitter || aerobatic) {
         /*
@@ -236,6 +237,7 @@ Vector3f Plane::getForce(float inputAileron, float inputElevator, float inputRud
     const float c_y_deltar = coefficient.c_y_deltar;
     
     float rho = air_density;
+    const float tas = velocity_air_ef.length();
 
 	//request lift and drag alpha-coefficients from the corresponding functions
 	double c_lift_a = liftCoeff(alpha);
@@ -253,9 +255,9 @@ Vector3f Plane::getForce(float inputAileron, float inputElevator, float inputRud
 	double r = gyro.z;
 
 	//calculate aerodynamic force
-	double qbar = 1.0/2.0*rho*pow(airspeed,2)*s; //Calculate dynamic pressure
+	double qbar = 1.0/2.0*rho*pow(tas,2)*s; //Calculate dynamic pressure
 	double ax, ay, az;
-	if (is_zero(airspeed))
+	if (is_zero(tas))
 	{
 		ax = 0;
 		ay = 0;
@@ -263,10 +265,10 @@ Vector3f Plane::getForce(float inputAileron, float inputElevator, float inputRud
 	}
 	else
 	{
-		ax = qbar*(c_x_a + c_x_q*c*q/(2*airspeed) - c_drag_deltae*cos(alpha)*fabs(inputElevator) + c_lift_deltae*sin(alpha)*inputElevator);
+		ax = qbar*(c_x_a + c_x_q*c*q/(2*tas) - c_drag_deltae*cos(alpha)*fabs(inputElevator) + c_lift_deltae*sin(alpha)*inputElevator);
 		// split c_x_deltae to include "abs" term
-		ay = qbar*(c_y_0 + c_y_b*beta + c_y_p*b*p/(2*airspeed) + c_y_r*b*r/(2*airspeed) + c_y_deltaa*inputAileron + c_y_deltar*inputRudder);
-		az = qbar*(c_z_a + c_z_q*c*q/(2*airspeed) - c_drag_deltae*sin(alpha)*fabs(inputElevator) - c_lift_deltae*cos(alpha)*inputElevator);
+		ay = qbar*(c_y_0 + c_y_b*beta + c_y_p*b*p/(2*tas) + c_y_r*b*r/(2*tas) + c_y_deltaa*inputAileron + c_y_deltar*inputRudder);
+		az = qbar*(c_z_a + c_z_q*c*q/(2*tas) - c_drag_deltae*sin(alpha)*fabs(inputElevator) - c_lift_deltae*cos(alpha)*inputElevator);
 		// split c_z_deltae to include "abs" term
 	}
     return Vector3f(ax, ay, az);
